@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Folio</title>
+    <!-- Google Fonts per Merriweather, Inter, Lora, JetBrains Mono (con fallback di sistema completi) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:ital,wght@0,400;0,600;1,400&family=Lora:ital,wght@0,400;0,600;0,700;1,400&family=Merriweather:ital,wght@0,300;0,400;0,700;1,400&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body data-theme="light">
+    <!-- Barra superiore minimale -->
+    <header class="topbar no-print" role="banner">
+        <div class="topbar-left">
+            <div class="brand" id="brandReset" title="Torna alla schermata iniziale">
+                <svg class="brand-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
+                    <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+                </svg>
+                <span class="brand-name">Folio</span>
+            </div>
+        </div>
+
+        <form id="extractForm" class="url-bar" autocomplete="off">
+            <div class="url-input-wrapper">
+                <svg class="url-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+                    <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+                </svg>
+                <input
+                    type="text"
+                    id="urlInput"
+                    placeholder="Incolla l'URL di un articolo (es. https://it.wikipedia.org/wiki/Tipografia)..."
+                    aria-label="URL dell'articolo da estrarre"
+                    required
+                >
+                <button type="button" id="clearUrlBtn" class="icon-btn-inline hidden" title="Pulisci URL" aria-label="Pulisci URL">&times;</button>
+            </div>
+            <button type="submit" id="extractBtn" class="btn btn-primary">
+                <span class="btn-label">Estrai Articolo</span>
+                <span class="spinner hidden" id="extractSpinner" aria-hidden="true"></span>
+            </button>
+        </form>
+
+        <div class="topbar-actions">
+            <button type="button" id="toggleEditBtn" class="btn btn-outline" title="Attiva/Disattiva modifica diretta del testo" disabled>
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 20h9"></path>
+                    <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                </svg>
+                <span id="editBtnText">Modifica</span>
+            </button>
+
+            <div class="dropdown" id="exportDropdownContainer">
+                <button type="button" id="exportMenuBtn" class="btn btn-outline" title="Opzioni di esportazione e stampa" disabled>
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="7 10 12 15 17 10"></polyline>
+                        <line x1="12" y1="15" x2="12" y2="3"></line>
+                    </svg>
+                    <span>Esporta</span>
+                </button>
+                <div class="dropdown-menu hidden" id="exportMenu" role="menu">
+                    <button type="button" id="copyTextBtn" class="dropdown-item" role="menuitem">
+                        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                        </svg>
+                        Copia testo pulito
+                    </button>
+                    <button type="button" id="downloadMdBtn" class="dropdown-item" role="menuitem">
+                        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                            <polyline points="14 2 14 8 20 8"></polyline>
+                        </svg>
+                        Scarica Markdown (.md)
+                    </button>
+                    <button type="button" id="downloadTxtBtn" class="dropdown-item" role="menuitem">
+                        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                            <line x1="16" y1="13" x2="8" y2="13"></line>
+                            <line x1="16" y1="17" x2="8" y2="17"></line>
+                        </svg>
+                        Scarica Testo (.txt)
+                    </button>
+                    <div class="dropdown-divider"></div>
+                    <button type="button" id="printPdfBtn" class="dropdown-item" role="menuitem">
+                        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="6 9 6 2 18 2 18 9"></polyline>
+                            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+                            <rect x="6" y="14" width="12" height="8"></rect>
+                        </svg>
+                        Stampa / Salva PDF
+                    </button>
+                </div>
+            </div>
+
+            <button type="button" id="toggleSidebarBtn" class="btn btn-icon-text" title="Pannello Controlli Leggibilità (Aa)" aria-expanded="false">
+                <span class="aa-badge">Aa</span>
+                <span class="hide-sm">Leggibilità</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Toolbar fluttuante per la Modalità Modifica (visibile solo quando contenteditable è attivo) -->
+    <div id="editToolbar" class="edit-toolbar no-print hidden" role="toolbar" aria-label="Strumenti di modifica del testo">
+        <div class="edit-toolbar-inner">
+            <span class="edit-status-pill">
+                <span class="pulse-dot"></span> Modalità Modifica Attiva
+            </span>
+            <div class="edit-tools-group">
+                <button type="button" class="tool-btn" data-cmd="bold" title="Grassetto (Ctrl/Cmd+B)"><strong>B</strong></button>
+                <button type="button" class="tool-btn" data-cmd="italic" title="Corsivo (Ctrl/Cmd+I)"><em>I</em></button>
+                <button type="button" class="tool-btn" data-cmd="underline" title="Sottolineato (Ctrl/Cmd+U)"><u>U</u></button>
+                <button type="button" class="tool-btn tool-highlight" id="highlightBtn" title="Evidenzia testo selezionato">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="m9 11-6 6v3h9l3-3"></path>
+                        <path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"></path>
+                    </svg>
+                    Evidenzia
+                </button>
+                <button type="button" class="tool-btn" id="addNoteBtn" title="Inserisci un blocco nota dopo il paragrafo corrente">
+                    + Nota
+                </button>
+                <button type="button" class="tool-btn" id="deleteBlockBtn" title="Elimina il paragrafo o elemento selezionato">
+                    Elimina blocco
+                </button>
+            </div>
+            <button type="button" id="finishEditBtn" class="btn btn-sm btn-primary">Fine modifiche</button>
+        </div>
+    </div>
+
+    <!-- Pannello laterale a scomparsa per i Controlli di Leggibilità -->
+    <aside id="readabilitySidebar" class="sidebar no-print" aria-label="Controlli di leggibilità">
+        <div class="sidebar-header">
+            <h2>Controlli Leggibilità</h2>
+            <button type="button" id="closeSidebarBtn" class="icon-btn" title="Chiudi pannello" aria-label="Chiudi pannello">&times;</button>
+        </div>
+
+        <div class="sidebar-body">
+            <!-- Famiglia Font -->
+            <section class="control-group">
+                <label class="control-label" for="fontFamilySelect">Famiglia Font</label>
+                <div class="font-grid" id="fontFamilyGroup">
+                    <button type="button" class="font-card active" data-font="serif-classic">
+                        <span class="font-preview" style="font-family: 'Merriweather', Georgia, serif;">Aa</span>
+                        <span class="font-title">Serif Classico</span>
+                        <span class="font-sub">Georgia / Merriweather</span>
+                    </button>
+                    <button type="button" class="font-card" data-font="sans-modern">
+                        <span class="font-preview" style="font-family: 'Inter', system-ui, sans-serif;">Aa</span>
+                        <span class="font-title">Sans Moderno</span>
+                        <span class="font-sub">Inter / System-UI</span>
+                    </button>
+                    <button type="button" class="font-card" data-font="serif-editorial">
+                        <span class="font-preview" style="font-family: Charter, 'Lora', serif;">Aa</span>
+                        <span class="font-title">Serif Editoriale</span>
+                        <span class="font-sub">Charter / Lora</span>
+                    </button>
+                    <button type="button" class="font-card" data-font="monospace">
+                        <span class="font-preview" style="font-family: 'JetBrains Mono', monospace;">Aa</span>
+                        <span class="font-title">Monospace</span>
+                        <span class="font-sub">JetBrains / Courier</span>
+                    </button>
+                </div>
+            </section>
+
+            <!-- Dimensione Testo (14px - 28px) -->
+            <section class="control-group">
+                <div class="control-header">
+                    <label class="control-label" for="fontSizeSlider">Dimensione Testo</label>
+                    <span class="control-value" id="fontSizeValue">19px</span>
+                </div>
+                <div class="slider-row">
+                    <span class="slider-bound">14px</span>
+                    <input type="range" id="fontSizeSlider" min="14" max="28" step="1" value="19">
+                    <span class="slider-bound">28px</span>
+                </div>
+            </section>
+
+            <!-- Interlinea (1.2 - 2.2) -->
+            <section class="control-group">
+                <div class="control-header">
+                    <label class="control-label" for="lineHeightSlider">Interlinea</label>
+                    <span class="control-value" id="lineHeightValue">1.7</span>
+                </div>
+                <div class="slider-row">
+                    <span class="slider-bound">1.2</span>
+                    <input type="range" id="lineHeightSlider" min="1.2" max="2.2" step="0.05" value="1.7">
+                    <span class="slider-bound">2.2</span>
+                </div>
+            </section>
+
+            <!-- Larghezza Colonna (50ch - 90ch) -->
+            <section class="control-group">
+                <div class="control-header">
+                    <label class="control-label" for="colWidthSlider">Larghezza Colonna</label>
+                    <span class="control-value" id="colWidthValue">68ch</span>
+                </div>
+                <div class="slider-row">
+                    <span class="slider-bound">50ch</span>
+                    <input type="range" id="colWidthSlider" min="50" max="90" step="2" value="68">
+                    <span class="slider-bound">90ch</span>
+                </div>
+            </section>
+
+            <!-- Allineamento (Sinistra / Giustificato) -->
+            <section class="control-group">
+                <label class="control-label">Allineamento Testo</label>
+                <div class="segmented-control" id="textAlignGroup">
+                    <button type="button" class="segment-btn active" data-align="left">
+                        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
+                            <line x1="17" y1="10" x2="3" y2="10"></line>
+                            <line x1="21" y1="6" x2="3" y2="6"></line>
+                            <line x1="21" y1="14" x2="3" y2="14"></line>
+                            <line x1="17" y1="18" x2="3" y2="18"></line>
+                        </svg>
+                        Sinistra
+                    </button>
+                    <button type="button" class="segment-btn" data-align="justify">
+                        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
+                            <line x1="21" y1="10" x2="3" y2="10"></line>
+                            <line x1="21" y1="6" x2="3" y2="6"></line>
+                            <line x1="21" y1="14" x2="3" y2="14"></line>
+                            <line x1="21" y1="18" x2="3" y2="18"></line>
+                        </svg>
+                        Giustificato
+                    </button>
+                </div>
+            </section>
+
+            <!-- Temi Colore -->
+            <section class="control-group">
+                <label class="control-label">Tema di Lettura</label>
+                <div class="theme-grid" id="themeGroup">
+                    <button type="button" class="theme-chip active" data-theme="light">
+                        <span class="theme-swatch swatch-light">A</span>
+                        <span>Chiaro</span>
+                    </button>
+                    <button type="button" class="theme-chip" data-theme="sepia">
+                        <span class="theme-swatch swatch-sepia">A</span>
+                        <span>Seppia</span>
+                    </button>
+                    <button type="button" class="theme-chip" data-theme="dark">
+                        <span class="theme-swatch swatch-dark">A</span>
+                        <span>Scuro</span>
+                    </button>
+                    <button type="button" class="theme-chip" data-theme="contrast">
+                        <span class="theme-swatch swatch-contrast">A</span>
+                        <span>Alto Contrasto</span>
+                    </button>
+                </div>
+            </section>
+
+            <!-- Colori Personalizzati (Testo e Sfondo) -->
+            <section class="control-group">
+                <div class="control-header">
+                    <label class="control-label">Colori Personalizzati</label>
+                    <span class="custom-color-badge hidden" id="customColorBadge">Attivo</span>
+                </div>
+                <div class="color-pickers-row">
+                    <div class="color-picker-item">
+                        <label for="customBgColor">Sfondo</label>
+                        <div class="color-input-wrap">
+                            <input type="color" id="customBgColor" value="#ffffff">
+                            <span id="customBgHex">#ffffff</span>
+                        </div>
+                    </div>
+                    <div class="color-picker-item">
+                        <label for="customTextColor">Testo</label>
+                        <div class="color-input-wrap">
+                            <input type="color" id="customTextColor" value="#1e293b">
+                            <span id="customTextHex">#1e293b</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <div class="sidebar-footer">
+                <button type="button" id="resetPrefsBtn" class="btn btn-outline btn-block">
+                    Ripristina Impostazioni Predefinite
+                </button>
+                <p class="storage-hint">Le preferenze vengono salvate automaticamente in <code>localStorage</code>.</p>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Area Principale -->
+    <main class="main-container">
+        <!-- Banner di Errore / Avviso Esplicito -->
+        <div id="errorAlert" class="alert alert-error no-print hidden" role="alert">
+            <div class="alert-icon">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <line x1="12" y1="8" x2="12" y2="12"></line>
+                    <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                </svg>
+            </div>
+            <div class="alert-content">
+                <h3 id="errorTitle">Impossibile estrarre l'articolo</h3>
+                <p id="errorMessage"></p>
+                <div class="alert-meta" id="errorMeta"></div>
+            </div>
+            <button type="button" id="closeErrorBtn" class="icon-btn" aria-label="Chiudi avviso">&times;</button>
+        </div>
+
+        <!-- Stato di Caricamento (Skeleton) -->
+        <section id="loadingState" class="loading-skeleton no-print hidden" aria-live="polite">
+            <div class="skeleton-meta"></div>
+            <div class="skeleton-title"></div>
+            <div class="skeleton-title short"></div>
+            <div class="skeleton-cover"></div>
+            <div class="skeleton-line"></div>
+            <div class="skeleton-line"></div>
+            <div class="skeleton-line medium"></div>
+            <p class="loading-caption">Estrazione e pulizia del contenuto principale in corso...</p>
+        </section>
+
+        <!-- Stato Iniziale / Schermata Iniziale Professionale -->
+        <section id="emptyState" class="empty-state no-print">
+            <div class="hero-ambient" aria-hidden="true"></div>
+
+            <!-- Hero Principale -->
+            <div class="hero-section">
+                <div class="hero-badge">
+                    <span class="hero-badge-dot"></span>
+                    <span>Lettore Editoriale &amp; Studio Tipografico</span>
+                </div>
+
+                <h1 class="hero-title">
+                    Trasforma qualsiasi pagina web in <span class="hero-title-accent">un'edizione curata</span>.
+                </h1>
+
+                <p class="hero-subtitle">
+                    Estrai il cuore di articoli, saggi e approfondimenti eliminando pubblicità, pop-up e distrazioni visive.
+                    Personalizza la tipografia, annota il testo ed esporta in formati puliti pronti per il tuo archivio.
+                </p>
+
+                <!-- Barra di acquisizione principale nella Hero -->
+                <div class="hero-command-box">
+                    <div class="hero-input-row">
+                        <div class="hero-input-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="11" cy="11" r="8"></circle>
+                                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                            </svg>
+                        </div>
+                        <input
+                            type="url"
+                            id="heroUrlInput"
+                            class="hero-url-input"
+                            placeholder="Incolla qui l'indirizzo URL di un articolo o saggio online..."
+                            aria-label="Incolla l'URL dell'articolo da estrarre"
+                            autocomplete="off"
+                        >
+                        <button type="button" id="pasteClipboardBtn" class="btn-paste-chip" title="Incolla URL dagli appunti">
+                            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
+                                <rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect>
+                            </svg>
+                            <span>Incolla</span>
+                        </button>
+                        <button type="button" id="heroExtractBtn" class="btn btn-primary hero-submit-btn">
+                            <span>Estrai e Leggi</span>
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2">
+                                <line x1="5" y1="12" x2="19" y2="12"></line>
+                                <polyline points="12 5 19 12 12 19"></polyline>
+                            </svg>
+                        </button>
+                    </div>
+
+                    <!-- Azioni rapide ed esempi immediati -->
+                    <div class="hero-quick-bar">
+                        <span class="quick-bar-label">Prova subito:</span>
+                        <div class="quick-actions">
+                            <button type="button" id="loadDemoBtn" class="quick-pill quick-pill-featured">
+                                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+                                    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                                </svg>
+                                <span>Articolo Dimostrativo</span>
+                            </button>
+                            <button type="button" class="quick-pill sample-url-btn" data-url="https://it.wikipedia.org/wiki/Stampa_a_caratteri_mobili">
+                                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                                    <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+                                </svg>
+                                <span>Stampa a caratteri mobili</span>
+                            </button>
+                            <button type="button" class="quick-pill sample-url-btn" data-url="https://it.wikipedia.org/wiki/Tipografia">
+                                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2">
+                                    <polyline points="4 7 4 4 20 4 20 7"></polyline>
+                                    <line x1="9" y1="20" x2="15" y2="20"></line>
+                                    <line x1="12" y1="4" x2="12" y2="20"></line>
+                                </svg>
+                                <span>Storia della Tipografia</span>
+                            </button>
+                            <button type="button" class="quick-pill sample-url-btn" data-url="https://it.wikipedia.org/wiki/Aldo_Manuzio">
+                                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M12 19l7-7 3 3-7 7-3-3z"></path>
+                                    <path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"></path>
+                                </svg>
+                                <span>Aldo Manuzio</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sezione Letture Recenti (visibile automaticamente se presenti in localStorage) -->
+            <div id="recentArticlesSection" class="recent-section hidden">
+                <div class="section-header-row">
+                    <div class="section-title-group">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <polyline points="12 6 12 12 16 14"></polyline>
+                        </svg>
+                        <h2>Letture Recenti</h2>
+                    </div>
+                    <button type="button" id="clearHistoryBtn" class="text-link-btn">Cancella cronologia</button>
+                </div>
+                <div id="recentArticlesGrid" class="recent-grid"></div>
+            </div>
+
+            <!-- Griglia Bento delle Funzionalità Professionali -->
+            <div class="bento-grid">
+                <!-- Card 1: Estrazione Pura -->
+                <div class="bento-card">
+                    <div class="bento-visual visual-extract" aria-hidden="true">
+                        <div class="mock-browser-noisy">
+                            <span class="mock-dot"></span><span class="mock-dot"></span>
+                            <div class="mock-ad-bar">ADS</div>
+                            <div class="mock-lines-sm"></div>
+                        </div>
+                        <div class="mock-arrow">
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2">
+                                <line x1="5" y1="12" x2="19" y2="12"></line>
+                                <polyline points="12 5 19 12 12 19"></polyline>
+                            </svg>
+                        </div>
+                        <div class="mock-page-clean">
+                            <div class="mock-serif-h">Aa</div>
+                            <div class="mock-clean-line"></div>
+                            <div class="mock-clean-line short"></div>
+                        </div>
+                    </div>
+                    <div class="bento-body">
+                        <span class="bento-step">01 &bull; Acquisizione</span>
+                        <h3>Estrazione Semantica Pura</h3>
+                        <p>
+                            Il motore a doppio stadio (<em>Trafilatura</em> + <em>BeautifulSoup</em>) isola il corpo dell'articolo,
+                            preserva la gerarchia dei titoli e rimuove banner, script e layout invasivi.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Card 2: Studio Tipografico -->
+                <div class="bento-card">
+                    <div class="bento-visual visual-typography" aria-hidden="true">
+                        <div class="mock-type-specimen">
+                            <span class="specimen-serif">Merriweather</span>
+                            <span class="specimen-sans">Inter UI</span>
+                            <span class="specimen-lora">Charter / Lora</span>
+                        </div>
+                        <div class="mock-theme-dots">
+                            <span class="m-swatch m-light" title="Chiaro"></span>
+                            <span class="m-swatch m-sepia" title="Seppia"></span>
+                            <span class="m-swatch m-dark" title="Scuro"></span>
+                            <span class="m-swatch m-contrast" title="Alto Contrasto"></span>
+                        </div>
+                    </div>
+                    <div class="bento-body">
+                        <span class="bento-step">02 &bull; Personalizzazione</span>
+                        <h3>Calibrazione Tipografica</h3>
+                        <p>
+                            Regola carattere, corpo del testo, interlinea, giustificazione e ampiezza della colonna in <code>ch</code>
+                            per una lettura riposante su misura per i tuoi occhi.
+                        </p>
+                        <button type="button" id="heroOpenSidebarBtn" class="bento-action-link">
+                            <span>Configura tipografia e temi</span>
+                            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+                                <line x1="5" y1="12" x2="19" y2="12"></line>
+                                <polyline points="12 5 19 12 12 19"></polyline>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Card 3: Revisione & Esportazione -->
+                <div class="bento-card">
+                    <div class="bento-visual visual-export" aria-hidden="true">
+                        <div class="mock-highlight-pill">
+                            <span class="mock-mark">Testo evidenziato</span>
+                            <span class="mock-note-tag">+ Nota</span>
+                        </div>
+                        <div class="mock-format-badges">
+                            <span class="format-badge">.MD</span>
+                            <span class="format-badge">.TXT</span>
+                            <span class="format-badge badge-accent">PDF</span>
+                        </div>
+                    </div>
+                    <div class="bento-body">
+                        <span class="bento-step">03 &bull; Studio &amp; Archivio</span>
+                        <h3>Editing Diretto ed Esportazione</h3>
+                        <p>
+                            Correggi refusi direttamente nella pagina, evidenzia i passaggi chiave, inserisci note personali ed
+                            esporta il documento finale in Markdown, TXT o PDF tipografico.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Footer informativo minimale della schermata iniziale -->
+            <footer class="hero-footer">
+                <div class="hero-footer-item">
+                    <span class="status-indicator"></span>
+                    <span>Motore locale attivo &bull; Privacy totale</span>
+                </div>
+                <div class="hero-footer-sep">&bull;</div>
+                <div class="hero-footer-item">
+                    <span>Preferenze salvate automaticamente sul dispositivo</span>
+                </div>
+            </footer>
+        </section>
+
+        <!-- Vista Articolo Estratto -->
+        <article id="articleView" class="reader-article hidden">
+            <header class="article-header">
+                <div class="article-meta-top">
+                    <span id="articleSitename" class="meta-sitename"></span>
+                    <span class="meta-sep" id="sitenameSep">&bull;</span>
+                    <span id="articleReadingTime" class="meta-reading-time"></span>
+                    <span class="meta-sep">&bull;</span>
+                    <span id="articleExtractorBadge" class="meta-extractor no-print" title="Motore di estrazione utilizzato"></span>
+                </div>
+
+                <h1 id="articleTitle" class="article-title"></h1>
+
+                <div class="article-byline" id="articleByline">
+                    <span id="articleAuthor" class="meta-author"></span>
+                    <span id="authorDateSep" class="meta-sep hidden">&bull;</span>
+                    <time id="articleDate" class="meta-date"></time>
+                    <span class="meta-sep no-print">&bull;</span>
+                    <a id="articleOriginalUrl" href="#" target="_blank" rel="noopener noreferrer" class="meta-source-link no-print">
+                        Fonte originale &#8599;
+                    </a>
+                </div>
+
+                <figure id="articleCoverFigure" class="article-cover hidden">
+                    <img id="articleCoverImg" src="" alt="Immagine di copertina dell'articolo" loading="lazy">
+                </figure>
+            </header>
+
+            <hr class="article-divider">
+
+            <!-- Corpo dell'articolo (supporta contenteditable) -->
+            <div id="articleContent" class="article-body" spellcheck="false"></div>
+        </article>
+    </main>
+
+    <!-- Notifica Toast -->
+    <div id="toast" class="toast no-print hidden" role="status" aria-live="polite"></div>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>
