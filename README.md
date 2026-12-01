@@ -167,7 +167,3 @@ curl -X POST http://127.0.0.1:8000/api/extract \
 - **Google Fonts**: i font tipografici (`Merriweather`, `Inter`, `Lora`, `JetBrains Mono`) vengono caricati da Google Fonts con fallback completi ai caratteri di sistema in caso di utilizzo offline.
 
 ---
-
-## Licenza
-
-Scegli e aggiungi una licenza al repository (ad esempio **MIT**) creando un file `LICENSE` nella root del progetto.
